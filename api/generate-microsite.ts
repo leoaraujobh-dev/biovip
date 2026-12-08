@@ -1590,7 +1590,7 @@ export function extractClientServicesFromCollectedData(
       id: `srv-${idx + 1}`,
       name: cleanName,
       description: description.trim(),
-      price: opts?.price || 'Sob Consulta',
+      price: opts?.price || 'sob consulta',
       oldPrice: opts?.oldPrice || '',
       duration: opts?.duration || '1h30',
       badge: opts?.badge || (idx === 0 ? 'MAIS PROCURADO' : idx === 1 ? 'DESTAQUE VIP' : ''),

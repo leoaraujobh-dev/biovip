@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import { INITIAL_DATA } from '../../../constants/initialData';
 import { ModuleColorControls } from '../ModuleColorControls';
+import { HexColorInput } from '../HexColorInput';
+import { normalizeHexColor, resolveBadgeColor } from '../../../utils/formatters';
 
 export interface ServicesTabProps {
   data: typeof INITIAL_DATA;
@@ -405,6 +407,19 @@ export function ServicesTab({
               </div>
             </div>
 
+            {/* Sinal Pix (editável na agência — mesmo dado do serviço, lido pelo agendamento) */}
+            <div>
+              <label className="text-[10px] text-neutral-400 block mb-1">Sinal via Pix (opcional)</label>
+              <input
+                type="text"
+                value={srv.depositAmount || ''}
+                onChange={(e) => updateService(srv.id, 'depositAmount', e.target.value)}
+                placeholder="Ex: R$ 50 — deixe vazio se não exigir sinal"
+                className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-neutral-900 border border-neutral-800 text-emerald-300 font-semibold"
+              />
+              <p className="text-[9.5px] text-neutral-500 mt-1">Valor cobrado como sinal via Pix para confirmar o agendamento. Vazio = sem sinal (como hoje).</p>
+            </div>
+
             {/* Linha 3: Descrição Breve + Otimizador de Copy IA */}
             <div>
               <div className="flex justify-between items-center mb-1">
@@ -640,6 +655,41 @@ export function ServicesTab({
                         className="w-full px-2.5 py-1.5 text-xs rounded-lg bg-neutral-950 border border-neutral-800 text-neutral-400 focus:border-amber-400 focus:outline-none"
                       />
                     </div>
+                  </div>
+
+                  {/* Cor do selo: cores prontas + hex digitável */}
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] text-neutral-400 font-medium">Cor do selo</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { key: 'emerald', hex: '#34d399', label: 'Esmeralda' },
+                        { key: 'amber', hex: '#f59e0b', label: 'Âmbar' },
+                        { key: 'sky', hex: '#38bdf8', label: 'Azul' },
+                        { key: 'purple', hex: '#a78bfa', label: 'Roxo' },
+                        { key: 'rose', hex: '#fb7185', label: 'Rosa' },
+                        { key: 'indigo', hex: '#818cf8', label: 'Índigo' },
+                      ].map((preset) => (
+                        <button
+                          key={preset.key}
+                          type="button"
+                          onClick={() => updateTrustBadge(item.id, 'color', preset.key)}
+                          className={`w-6 h-6 rounded-full border-2 transition cursor-pointer ${
+                            (item.color || '').toLowerCase() === preset.key
+                              ? 'border-white scale-110'
+                              : 'border-neutral-700 hover:border-neutral-400'
+                          }`}
+                          style={{ backgroundColor: preset.hex }}
+                          title={preset.label}
+                        />
+                      ))}
+                    </div>
+                    <HexColorInput
+                      label="Hex personalizado"
+                      value={normalizeHexColor(item.color) || ''}
+                      defaultValue={resolveBadgeColor(item.color) || '#f59e0b'}
+                      onChange={(hex) => updateTrustBadge(item.id, 'color', hex)}
+                      title="Cor do selo — clique no seletor ou digite o hex (ex.: #FF6B35)"
+                    />
                   </div>
                 </div>
               ))}

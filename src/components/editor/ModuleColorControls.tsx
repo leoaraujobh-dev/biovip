@@ -1,6 +1,6 @@
 import React from 'react';
 import { Palette } from 'lucide-react';
-import { toSafeHexColor } from '../../utils/formatters';
+import { HexColorInput } from './HexColorInput';
 
 export interface ModuleColorField {
   field: 'headlineColor' | 'titleColor' | 'textColor' | 'accentColor' | 'bgColor';
@@ -123,32 +123,17 @@ export function ModuleColorControls({
         </div>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        {fields.map(f => {
-          const currentVal = modColors[f.field] || '';
-          const pickerHex = toSafeHexColor(currentVal || f.defaultColor || f.fallback, '#ffffff');
-          return (
-            <div
-              key={f.field}
-              className="flex items-center justify-between gap-1.5 bg-neutral-950 px-2 py-1 rounded-lg border border-neutral-800"
-            >
-              <span className="text-[9.5px] text-neutral-300 truncate" title={f.label}>
-                {f.label}
-              </span>
-              <div className="flex items-center gap-1 shrink-0">
-                <input
-                  type="color"
-                  value={pickerHex}
-                  onChange={e => updateModuleColor(f.field, e.target.value)}
-                  className="w-5 h-5 rounded cursor-pointer bg-transparent border-0"
-                  title={`Alterar ${f.label}`}
-                />
-                <span className="text-[9px] font-mono text-neutral-400">
-                  {currentVal ? currentVal.toUpperCase() : 'Auto'}
-                </span>
-              </div>
-            </div>
-          );
-        })}
+        {fields.map(f => (
+          <HexColorInput
+            key={f.field}
+            label={f.label}
+            value={modColors[f.field] || ''}
+            defaultValue={f.defaultColor || f.fallback || '#ffffff'}
+            onChange={(hex) => updateModuleColor(f.field, hex)}
+            allowClear
+            title={`Alterar ${f.label}`}
+          />
+        ))}
       </div>
     </div>
   );

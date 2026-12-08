@@ -8,6 +8,8 @@ import instagramPreviewHandler from './api/instagram-preview.ts';
 import optimizeCopyHandler from './api/optimize-copy.ts';
 import sendBulkEmailHandler from './api/send-bulk-email.ts';
 import savedSitesHandler from './api/saved-sites.ts';
+import whatsappSendHandler from './api/whatsapp-send.ts';
+import whatsappWebhookHandler from './api/whatsapp-webhook.ts';
 import {
   getAsaasServerStatus,
   testAsaasConnection,
@@ -148,6 +150,19 @@ app.post('/api/send-bulk-email', async (req, res) => {
 // Express API route for Cross-Device Saved Microsites Persistence (Sync between PC, Mobile and Cloud)
 app.all('/api/saved-sites', async (req, res) => {
   await savedSitesHandler(req, res);
+});
+
+// Express API routes for WhatsApp Cloud API (Meta) — ESQUELETO (sem chip ainda)
+// Envio de templates e webhook de respostas. Sem WHATSAPP_TOKEN configurado,
+// /api/whatsapp/send responde 503 e nada é enviado.
+app.post('/api/whatsapp/send', async (req, res) => {
+  await whatsappSendHandler(req, res);
+});
+app.get('/api/whatsapp/send', async (req, res) => {
+  await whatsappSendHandler(req, res);
+});
+app.all('/api/whatsapp/webhook', async (req, res) => {
+  await whatsappWebhookHandler(req, res);
 });
 
 // Shared server-side persistence for Landing Page Plan Prices, Updates & Agency Config (cross-subdomain sync)

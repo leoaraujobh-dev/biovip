@@ -514,6 +514,11 @@ export default async function handler(req: any, res: any) {
       const eventData = req.body || {};
       const logEntry = recordAsaasWebhookEvent(eventData);
       console.log('🔔 [Asaas Webhook Received]:', logEntry.event, logEntry.paymentId);
+      // TODO(WhatsApp Cloud API): quando o número do chip existir, aqui é o gatilho
+      // da confirmação — evento de Pix confirmado (ex.: PAYMENT_RECEIVED) significa
+      // "sinal Pix confirmado" e deve chamar POST /api/whatsapp/send com o template
+      // "confirmacao" (nome, salao, servico, profissional, data, hora).
+      // Hoje nenhum envio automático acontece.
       return res.status(200).json({ received: true, event: logEntry.event, log: logEntry });
     }
 

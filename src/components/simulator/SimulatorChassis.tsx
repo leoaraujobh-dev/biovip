@@ -35,7 +35,7 @@ import {
 import { WhatsAppIcon, InstagramIcon, CalendarIcon } from '../icons/BrandIcons';
 import { SimulatorImage } from '../SimulatorImage';
 import { INITIAL_DATA } from '../../constants/initialData';
-import { getSafeContrastText, getLuminance, formatWhatsAppPhone } from '../../utils/formatters';
+import { getSafeContrastText, getLuminance, formatWhatsAppPhone, normalizeHexColor, hexToRgba, displayServicePrice, isClubVipCard } from '../../utils/formatters';
 import { resolveCreatorFooterInfo } from '../../utils/exportEngine';
 import { executeAndLog } from '../../utils/errorHandling';
 
@@ -552,7 +552,7 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                 </button>
               )}
 
-              {data.actionCards.map((card) => {
+              {data.actionCards.filter((card) => data.clubVipBanner?.enabled !== false || !isClubVipCard(card)).map((card) => {
                 const isBooking = card.linkType === 'booking' || card.url === '#booking';
                 const isQuiz = card.linkType === 'quiz' || card.url === '#quiz';
                 const isCatalogo = card.linkType === 'catalogo' || card.url === '#catalogo';
@@ -575,7 +575,11 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                 let iconColorStyle = modBtnColors.accentColor || theme.iconColor;
 
                 if (card.variant === 'accent') {
-                  cardBgStyle = modBtnColors.bgColor || `linear-gradient(135deg, ${theme.accent} 0%, ${theme.accent}dd 100%)`;
+                  // Gradiente do botão de agendamento: editável no editor (StylingTab).
+                  // Vazio = gradiente atual derivado da cor de destaque.
+                  const ctaStart = data.customColors?.ctaGradientStart || theme.accent;
+                  const ctaEnd = data.customColors?.ctaGradientEnd || `${theme.accent}dd`;
+                  cardBgStyle = modBtnColors.bgColor || `linear-gradient(135deg, ${ctaStart} 0%, ${ctaEnd} 100%)`;
                   const safeAccentText = getSafeContrastText(theme.accent, '#0a0a0c', '#ffffff');
                   cardTextStyle = modBtnColors.titleColor || safeAccentText;
                   cardSubtextStyle = modBtnColors.textColor || (safeAccentText === '#ffffff' ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.75)');
@@ -1465,10 +1469,10 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                       target="_blank"
                       rel="noreferrer"
                       className="py-1 px-1.5 rounded-xl bg-black/25 hover:bg-black/40 text-[9px] font-bold flex items-center justify-center gap-1 transition text-center"
-                      style={{ color: theme.textMain, border: `1px solid ${theme.socialBorder}` }}
+                      style={{ color: data.customColors?.addressLinkColor || theme.textMain, border: `1px solid ${theme.socialBorder}` }}
                       title="Abrir no Google Maps"
                     >
-                      <Navigation className="w-2.5 h-2.5 text-sky-400 shrink-0" />
+                      <Navigation className="w-2.5 h-2.5 text-sky-400 shrink-0" style={data.customColors?.addressLinkColor ? { color: data.customColors.addressLinkColor } : undefined} />
                       <span>Maps</span>
                     </a>
                     <a
@@ -1476,10 +1480,10 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                       target="_blank"
                       rel="noreferrer"
                       className="py-1 px-1.5 rounded-xl bg-black/25 hover:bg-black/40 text-[9px] font-bold flex items-center justify-center gap-1 transition text-center"
-                      style={{ color: theme.textMain, border: `1px solid ${theme.socialBorder}` }}
+                      style={{ color: data.customColors?.addressLinkColor || theme.textMain, border: `1px solid ${theme.socialBorder}` }}
                       title="Navegar com Waze"
                     >
-                      <Car className="w-2.5 h-2.5 text-cyan-400 shrink-0" />
+                      <Car className="w-2.5 h-2.5 text-cyan-400 shrink-0" style={data.customColors?.addressLinkColor ? { color: data.customColors.addressLinkColor } : undefined} />
                       <span>Waze</span>
                     </a>
                     <a
@@ -1487,7 +1491,7 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                       target="_blank"
                       rel="noreferrer"
                       className="py-1 px-1.5 rounded-xl bg-black/25 hover:bg-black/40 text-[9px] font-bold flex items-center justify-center gap-1 transition text-center"
-                      style={{ color: theme.textMain, border: `1px solid ${theme.socialBorder}` }}
+                      style={{ color: data.customColors?.addressLinkColor || theme.textMain, border: `1px solid ${theme.socialBorder}` }}
                       title="Chamar Uber para este local"
                     >
                       <span className="text-[8.5px] font-black text-white">UBER</span>
@@ -1496,7 +1500,7 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                       type="button"
                       onClick={(e) => handleCopyAddress(e, data.locationCard.address)}
                       className="py-1 px-1.5 rounded-xl bg-black/25 hover:bg-black/40 text-[9px] font-bold flex items-center justify-center gap-1 transition text-center cursor-pointer"
-                      style={{ color: addressCopied ? '#34d399' : theme.textMain, border: `1px solid ${addressCopied ? '#34d399' : theme.socialBorder}` }}
+                      style={{ color: addressCopied ? '#34d399' : (data.customColors?.addressLinkColor || theme.textMain), border: `1px solid ${addressCopied ? '#34d399' : theme.socialBorder}` }}
                       title="Copiar endereço completo"
                     >
                       {addressCopied ? (
@@ -1506,7 +1510,7 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                         </>
                       ) : (
                         <>
-                          <Copy className="w-2.5 h-2.5 text-amber-400 shrink-0" />
+                          <Copy className="w-2.5 h-2.5 text-amber-400 shrink-0" style={data.customColors?.addressLinkColor ? { color: data.customColors.addressLinkColor } : undefined} />
                           <span>Copiar</span>
                         </>
                       )}
@@ -1543,7 +1547,7 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
               const handleServiceAction = (srv: (typeof data.services.items)[0]) => {
                 recordWhatsappClick();
                 if (srv.actionType === 'whatsapp') {
-                  const msg = `Olá ${data.profile.name}! Tenho interesse em "${srv.name}" (${srv.price}). Gostaria de verificar a disponibilidade!`;
+                  const msg = `Olá ${data.profile.name}! Tenho interesse em "${srv.name}" (${displayServicePrice(srv.price)}). Gostaria de verificar a disponibilidade!`;
                   const url = `https://wa.me/${formatWhatsAppPhone(data.profile.whatsapp)}?text=${encodeURIComponent(msg)}`;
                   window.open(url, '_blank', 'noopener,noreferrer');
                 } else if (srv.actionType === 'link' && srv.customUrl) {
@@ -1685,8 +1689,13 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                                   </span>
                                 )}
                                 <span className="text-sm font-extrabold tabular-nums" style={{ color: srvAccentColor }}>
-                                  {srv.price}
+                                  {displayServicePrice(srv.price)}
                                 </span>
+                                {srv.depositAmount && (
+                                  <span className="block text-[9px] font-semibold mt-0.5" style={{ color: srvTextColor }}>
+                                    🔒 Sinal via Pix: {srv.depositAmount}
+                                  </span>
+                                )}
                               </div>
                               <button
                                 type="button"
@@ -1758,9 +1767,14 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                                 </span>
                               )}
                               <span className="text-xs font-extrabold tabular-nums" style={{ color: srvAccentColor }}>
-                                {srv.price}
+                                {displayServicePrice(srv.price)}
                               </span>
                             </div>
+                            {srv.depositAmount && (
+                              <div className="text-[9px] font-semibold" style={{ color: srvTextColor }}>
+                                🔒 Sinal via Pix: {srv.depositAmount}
+                              </div>
+                            )}
                             <button
                               type="button"
                               onClick={() => handleServiceAction(srv)}
@@ -1830,7 +1844,7 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                                   </span>
                                 )}
                                 <span className="text-xs font-extrabold tabular-nums" style={{ color: srvAccentColor }}>
-                                  {srv.price}
+                                  {displayServicePrice(srv.price)}
                                 </span>
                               </div>
                               <button
@@ -1842,6 +1856,11 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                                 {srv.ctaLabel || 'Reservar'}
                               </button>
                             </div>
+                            {srv.depositAmount && (
+                              <div className="text-[9px] font-semibold mt-1.5" style={{ color: srvTextColor }}>
+                                🔒 Sinal via Pix: {srv.depositAmount}
+                              </div>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -1952,17 +1971,24 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                           <Edit3 className="w-2.5 h-2.5 text-black" />
                           <span>Facilidades</span>
                         </span>
-                        {badgeItems.map((badge, idx) => (
-                          <div key={badge.id || `badge-${idx}`} className="flex items-center gap-2">
-                            <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${getBadgeColorClasses(badge.color, idx)}`}>
-                              {renderBadgeIcon(badge.icon)}
+                        {badgeItems.map((badge, idx) => {
+                          // Cor do selo: hex digitado no editor tem prioridade; senão, usa a cor nomeada.
+                          const badgeHex = normalizeHexColor(badge.color);
+                          return (
+                            <div key={badge.id || `badge-${idx}`} className="flex items-center gap-2">
+                              <div
+                                className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${badgeHex ? '' : getBadgeColorClasses(badge.color, idx)}`}
+                                style={badgeHex ? { backgroundColor: hexToRgba(badgeHex, 0.15), color: badgeHex } : undefined}
+                              >
+                                {renderBadgeIcon(badge.icon)}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="text-[9.5px] font-bold truncate" style={{ color: theme.textMain }}>{badge.title}</div>
+                                <div className="text-[8px] truncate" style={{ color: theme.textMuted }}>{badge.subtitle}</div>
+                              </div>
                             </div>
-                            <div className="min-w-0">
-                              <div className="text-[9.5px] font-bold truncate" style={{ color: theme.textMain }}>{badge.title}</div>
-                              <div className="text-[8px] truncate" style={{ color: theme.textMuted }}>{badge.subtitle}</div>
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     );
                   })()}
@@ -2064,7 +2090,13 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                               <Star key={i} className="w-3.5 h-3.5 fill-current" />
                             ))}
                           </div>
-                          <span className="inline-flex items-center gap-1 text-[8px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded-full">
+                          <span
+                            className="inline-flex items-center gap-1 text-[8px] font-bold px-1.5 py-0.5 rounded-full"
+                            style={{
+                              color: data.customColors?.verifiedBadgeColor || '#34d399',
+                              backgroundColor: hexToRgba(data.customColors?.verifiedBadgeColor || '#34d399', 0.1),
+                            }}
+                          >
                             <CheckCircle2 className="w-2.5 h-2.5" /> Verificado
                           </span>
                         </div>
@@ -2439,7 +2471,7 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                         className="w-full px-3 py-2 text-xs rounded-xl bg-neutral-900 border border-neutral-800 text-white"
                       >
                         {data.services.items.map(s => (
-                          <option key={s.id} value={s.name}>{s.name} ({s.price})</option>
+                          <option key={s.id} value={s.name}>{s.name} ({displayServicePrice(s.price)})</option>
                         ))}
                       </select>
                     </div>
@@ -2454,6 +2486,10 @@ export const SimulatorChassis = React.memo(function SimulatorChassis({
                         e.preventDefault();
                       }
                       recordWhatsappClick();
+                      // TODO(WhatsApp Cloud API): quando o número do chip existir e
+                      // WHATSAPP_TOKEN estiver configurado, chamar POST /api/whatsapp/send
+                      // com template "confirmacao" (nome, salao, servico, profissional, data, hora).
+                      // Hoje o agendamento só abre o wa.me — nenhum envio automático acontece.
                       setBookingModalOpen(false);
                     }}
                     className="w-full py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition hover:opacity-95 cursor-pointer"

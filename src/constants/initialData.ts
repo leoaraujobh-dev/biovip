@@ -12,7 +12,13 @@ export const INITIAL_DATA = {
     cardText: '#0f172a',
     cardBorder: '#e2b857',
     socialBg: '#1e293b',
-    glowColor: '#e2b857'
+    glowColor: '#e2b857',
+    // Cores editáveis do botão de agendamento, selos e link de endereço.
+    // Vazio ('') = segue o padrão atual, para os microsites existentes continuarem iguais.
+    ctaGradientStart: '', // '' = usa a cor de destaque (accent) — início do gradiente do botão "AGENDAR HORÁRIO ONLINE"
+    ctaGradientEnd: '', // '' = usa a cor de destaque com transparência — fim do gradiente do botão
+    verifiedBadgeColor: '', // '' = verde atual do selo "Verificado" (#34d399)
+    addressLinkColor: '', // '' = cor atual dos links de endereço ("Ver no Maps", Maps/Waze/Uber/Copiar)
   },
   moduleColors: {} as Record<
     string,
@@ -175,6 +181,11 @@ export const INITIAL_DATA = {
     imageSize: number;
     ctaActionText: string;
   }>,
+  // Banner "Clube VIP & Assinaturas": liga/desliga no editor (aba Botões).
+  // Ausente em microsites antigos = ligado (comportamento atual preservado).
+  clubVipBanner: {
+    enabled: true,
+  },
   processSteps: {
     enabled: true,
     headline: 'Como funciona o processo?',
@@ -269,6 +280,7 @@ export const INITIAL_DATA = {
       description: string;
       price: string;
       duration: string;
+      depositAmount?: string;
       imageUrl: string;
       oldPrice?: string;
       badge?: string;

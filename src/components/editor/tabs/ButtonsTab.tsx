@@ -11,6 +11,7 @@ import {
 import { INITIAL_DATA } from '../../../constants/initialData';
 import { toSafeHexColor } from '../../../utils/formatters';
 import { ModuleColorControls } from '../ModuleColorControls';
+import { HexColorInput } from '../HexColorInput';
 
 export interface ButtonsTabProps {
   data: typeof INITIAL_DATA;
@@ -107,6 +108,26 @@ export function ButtonsTab({
         data={data}
         setData={setData}
       />
+
+      {/* Interruptor do banner Clube VIP & Assinaturas */}
+      <div className="p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 flex items-center justify-between gap-3">
+        <div>
+          <span className="text-[11px] font-bold text-neutral-200 block">Banner &quot;Clube VIP &amp; Assinaturas&quot;</span>
+          <span className="text-[10px] text-neutral-400">Mostra ou esconde o cartão do Clube VIP no microsite. Desligue quando o negócio não tiver clube de assinaturas.</span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={data.clubVipBanner?.enabled !== false}
+          onClick={() => {
+            const current = data.clubVipBanner?.enabled !== false;
+            setData(p => ({ ...p, clubVipBanner: { enabled: !current } }));
+          }}
+          className={`relative w-11 h-6 rounded-full transition shrink-0 cursor-pointer ${data.clubVipBanner?.enabled !== false ? 'bg-amber-500' : 'bg-neutral-700'}`}
+        >
+          <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${data.clubVipBanner?.enabled !== false ? 'left-[22px]' : 'left-0.5'}`} />
+        </button>
+      </div>
 
       {/* Destaque Rápido do Botão de Triagem VIP */}
       {data.qualifierFunnel.enabled && (
@@ -625,56 +646,38 @@ export function ButtonsTab({
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <div className="flex items-center justify-between gap-1.5 bg-neutral-950 px-2 py-1 rounded-lg border border-neutral-800">
-                    <span className="text-[10px] text-neutral-300 truncate">Cor do Título</span>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <input
-                        type="color"
-                        value={toSafeHexColor(card.customTitleColor || card.customText, toSafeHexColor(theme.cardText, '#ffffff'))}
-                        onChange={(e) => updateThisCard('customTitleColor', e.target.value)}
-                        className="w-5 h-5 rounded cursor-pointer bg-transparent border-0 p-0"
-                      />
-                      <span className="text-[9px] font-mono text-neutral-400">
-                        {card.customTitleColor || 'Auto'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-1.5 bg-neutral-950 px-2 py-1 rounded-lg border border-neutral-800">
-                    <span className="text-[10px] text-neutral-300 truncate">Cor Subtítulo</span>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <input
-                        type="color"
-                        value={toSafeHexColor(card.customSubtitleColor || card.customText, toSafeHexColor(theme.cardSubtext, '#cbd5e1'))}
-                        onChange={(e) => updateThisCard('customSubtitleColor', e.target.value)}
-                        className="w-5 h-5 rounded cursor-pointer bg-transparent border-0 p-0"
-                      />
-                      <span className="text-[9px] font-mono text-neutral-400">
-                        {card.customSubtitleColor || 'Auto'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-1.5 bg-neutral-950 px-2 py-1 rounded-lg border border-neutral-800 col-span-2 sm:col-span-1">
-                    <span className="text-[10px] text-neutral-300 truncate">Cor de Fundo</span>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <input
-                        type="color"
-                        value={toSafeHexColor(card.customBg, toSafeHexColor(theme.cardBg, '#1e293b'))}
-                        onChange={(e) => {
-                          setData(p => ({
-                            ...p,
-                            actionCards: p.actionCards.map(c =>
-                              c.id === card.id ? { ...c, variant: 'custom', customBg: e.target.value } : c
-                            ),
-                          }));
-                        }}
-                        className="w-5 h-5 rounded cursor-pointer bg-transparent border-0 p-0"
-                      />
-                      <span className="text-[9px] font-mono text-neutral-400">
-                        {card.variant === 'custom' ? card.customBg : 'Tema'}
-                      </span>
-                    </div>
+                  <HexColorInput
+                    label="Cor do Título"
+                    value={card.customTitleColor || ''}
+                    defaultValue={toSafeHexColor(card.customText, toSafeHexColor(theme.cardText, '#ffffff'))}
+                    onChange={(hex) => updateThisCard('customTitleColor', hex)}
+                    allowClear
+                    title="Cor do título deste botão — clique no seletor ou digite o hex"
+                  />
+                  <HexColorInput
+                    label="Cor Subtítulo"
+                    value={card.customSubtitleColor || ''}
+                    defaultValue={toSafeHexColor(card.customText, toSafeHexColor(theme.cardSubtext, '#cbd5e1'))}
+                    onChange={(hex) => updateThisCard('customSubtitleColor', hex)}
+                    allowClear
+                    title="Cor do subtítulo deste botão — clique no seletor ou digite o hex"
+                  />
+                  <div className="col-span-2 sm:col-span-1">
+                    <HexColorInput
+                      label="Cor de Fundo"
+                      value={card.variant === 'custom' ? card.customBg || '' : ''}
+                      defaultValue={toSafeHexColor(card.customBg, toSafeHexColor(theme.cardBg, '#1e293b'))}
+                      emptyLabel="Tema"
+                      onChange={(hex) => {
+                        setData(p => ({
+                          ...p,
+                          actionCards: p.actionCards.map(c =>
+                            c.id === card.id ? { ...c, variant: 'custom', customBg: hex } : c
+                          ),
+                        }));
+                      }}
+                      title="Cor de fundo deste botão (aplica o estilo personalizado) — clique no seletor ou digite o hex"
+                    />
                   </div>
                 </div>
               </div>
