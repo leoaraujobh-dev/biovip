@@ -296,6 +296,68 @@ export function formatDueDateBr(isoOrDate: string): string {
 }
 
 /**
+ * Valida um código hex digitado pelo usuário (#RGB ou #RRGGBB, com ou sem '#')
+ * e o normaliza para o formato #RRGGBB em maiúsculas. Retorna null quando inválido.
+ * Usado pelo campo de texto de cor do editor (digitação de hex com sincronização
+ * nos dois sentidos com o seletor nativo de cor).
+ */
+export function normalizeHexColor(value?: string): string | null {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  const match = /^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(trimmed);
+  if (!match) return null;
+  const hex = match[1];
+  if (hex.length === 3) {
+    return `#${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}`.toUpperCase();
+  }
+  return `#${hex}`.toUpperCase();
+}
+
+/**
+ * Converte um hex #RRGGBB em rgba() com a opacidade informada (0 a 1).
+ * Usado para fundos translúcidos de selos/badges a partir de uma cor editável.
+ */
+export function hexToRgba(hex: string, alpha: number): string {
+  const normalized = normalizeHexColor(hex);
+  if (!normalized) return `rgba(0, 0, 0, ${alpha})`;
+  const r = parseInt(normalized.slice(1, 3), 16);
+  const g = parseInt(normalized.slice(3, 5), 16);
+  const b = parseInt(normalized.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/**
+ * Cores nomeadas dos selos de confiança (Trust Badges) e o hex equivalente.
+ * Os selos antigos usam nomes ('emerald', 'amber'...); selos novos podem usar hex direto.
+ */
+export const NAMED_BADGE_COLORS: Record<string, string> = {
+  emerald: '#34d399',
+  green: '#34d399',
+  amber: '#f59e0b',
+  gold: '#f59e0b',
+  yellow: '#facc15',
+  sky: '#38bdf8',
+  blue: '#38bdf8',
+  purple: '#a78bfa',
+  violet: '#a78bfa',
+  rose: '#fb7185',
+  pink: '#fb7185',
+  red: '#f87171',
+  indigo: '#818cf8',
+};
+
+/**
+ * Resolve a cor de um selo para hex: aceita hex direto (#RRGGBB) ou nome
+ * ('emerald', 'amber'...). Retorna null quando não for possível resolver.
+ */
+export function resolveBadgeColor(color?: string): string | null {
+  if (!color || typeof color !== 'string') return null;
+  const hex = normalizeHexColor(color);
+  if (hex) return hex;
+  return NAMED_BADGE_COLORS[color.trim().toLowerCase()] || null;
+}
+
+/**
  * Normalizes any slug string to safe alphanumeric lowercase format
  */
 export function cleanMicrositeSlug(slug?: string | null): string {
@@ -355,4 +417,25 @@ export function getPublicMicrositeUrl(
   return `https://${cleanBase}/${cleanSub}`;
 }
 
+// --- Editor: banner Clube VIP & preço vazio (itens 4 e 6) ---
 
+/** Detecta o cartão/banner do Clube VIP & Assinaturas pelo título/subtítulo. */
+export function isClubVipCard(card: { title?: string; subtitle?: string } | null | undefined): boolean {
+  const text = `${card?.title || ''} ${card?.subtitle || ''}`.toLowerCase();
+  return text.includes('clube') && (text.includes('vip') || text.includes('assinatura'));
+}
+
+/**
+ * Texto de preço a exibir no microsite.
+ * Preço vazio, ausente ou zerado (0, R$ 0, R$ 0,00...) vira "sob consulta".
+ */
+export function displayServicePrice(price: unknown): string {
+  const raw = String(price ?? '').trim();
+  if (!raw) return 'sob consulta';
+  const lower = raw.toLowerCase();
+  if (lower === 'sob consulta' || lower === 'a consultar') return 'sob consulta';
+  const numeric = raw.replace(/[^0-9.,]/g, '').replace(',', '.');
+  const value = numeric ? parseFloat(numeric) : NaN;
+  if (!Number.isNaN(value) && value === 0) return 'sob consulta';
+  return raw;
+}

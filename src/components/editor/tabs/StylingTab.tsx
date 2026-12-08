@@ -9,10 +9,12 @@ import {
   SlidersHorizontal,
   Sparkles,
   ChevronDown,
+  MousePointerClick,
 } from 'lucide-react';
 import { INITIAL_DATA } from '../../../constants/initialData';
 import { FONT_OPTIONS, PHOTO_FILTERS } from '../../../constants/themes';
 import { isLowResolutionAvatar } from '../../../utils/formatters';
+import { HexColorInput } from '../HexColorInput';
 
 export interface StylingTabProps {
   data: typeof INITIAL_DATA;
@@ -220,85 +222,74 @@ export function StylingTab({
 
         {data.customColors.enabled && (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
-            <div className="space-y-1">
-              <span className="text-[10px] text-neutral-400 block">Fundo da Página</span>
-              <div className="flex items-center gap-2 bg-neutral-900 p-1.5 rounded-lg border border-neutral-800">
-                <input
-                  type="color"
-                  value={data.customColors.bg}
-                  onChange={(e) => updateCustomColor('bg', e.target.value)}
-                  className="w-6 h-6 rounded cursor-pointer bg-transparent border-0"
-                />
-                <span className="text-[10px] font-mono text-neutral-300">{data.customColors.bg}</span>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <span className="text-[10px] text-neutral-400 block">Cor de Destaque</span>
-              <div className="flex items-center gap-2 bg-neutral-900 p-1.5 rounded-lg border border-neutral-800">
-                <input
-                  type="color"
-                  value={data.customColors.accent}
-                  onChange={(e) => updateCustomColor('accent', e.target.value)}
-                  className="w-6 h-6 rounded cursor-pointer bg-transparent border-0"
-                />
-                <span className="text-[10px] font-mono text-neutral-300">{data.customColors.accent}</span>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <span className="text-[10px] text-neutral-400 block">Texto Principal</span>
-              <div className="flex items-center gap-2 bg-neutral-900 p-1.5 rounded-lg border border-neutral-800">
-                <input
-                  type="color"
-                  value={data.customColors.textMain}
-                  onChange={(e) => updateCustomColor('textMain', e.target.value)}
-                  className="w-6 h-6 rounded cursor-pointer bg-transparent border-0"
-                />
-                <span className="text-[10px] font-mono text-neutral-300">{data.customColors.textMain}</span>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <span className="text-[10px] text-neutral-400 block">Fundo dos Botões</span>
-              <div className="flex items-center gap-2 bg-neutral-900 p-1.5 rounded-lg border border-neutral-800">
-                <input
-                  type="color"
-                  value={data.customColors.cardBg}
-                  onChange={(e) => updateCustomColor('cardBg', e.target.value)}
-                  className="w-6 h-6 rounded cursor-pointer bg-transparent border-0"
-                />
-                <span className="text-[10px] font-mono text-neutral-300">{data.customColors.cardBg}</span>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <span className="text-[10px] text-neutral-400 block">Texto dos Botões</span>
-              <div className="flex items-center gap-2 bg-neutral-900 p-1.5 rounded-lg border border-neutral-800">
-                <input
-                  type="color"
-                  value={data.customColors.cardText}
-                  onChange={(e) => updateCustomColor('cardText', e.target.value)}
-                  className="w-6 h-6 rounded cursor-pointer bg-transparent border-0"
-                />
-                <span className="text-[10px] font-mono text-neutral-300">{data.customColors.cardText}</span>
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <span className="text-[10px] text-neutral-400 block">Borda / Brilho</span>
-              <div className="flex items-center gap-2 bg-neutral-900 p-1.5 rounded-lg border border-neutral-800">
-                <input
-                  type="color"
-                  value={data.customColors.cardBorder}
-                  onChange={(e) => updateCustomColor('cardBorder', e.target.value)}
-                  className="w-6 h-6 rounded cursor-pointer bg-transparent border-0"
-                />
-                <span className="text-[10px] font-mono text-neutral-300">{data.customColors.cardBorder}</span>
-              </div>
-            </div>
+            {(
+              [
+                { key: 'bg', label: 'Fundo da Página', fallback: '#0f172a' },
+                { key: 'accent', label: 'Cor de Destaque', fallback: '#e2b857' },
+                { key: 'textMain', label: 'Texto Principal', fallback: '#ffffff' },
+                { key: 'cardBg', label: 'Fundo dos Botões', fallback: '#ffffff' },
+                { key: 'cardText', label: 'Texto dos Botões', fallback: '#0f172a' },
+                { key: 'cardBorder', label: 'Borda / Brilho', fallback: '#e2b857' },
+              ] as const
+            ).map((f) => (
+              <HexColorInput
+                key={f.key}
+                label={f.label}
+                value={(data.customColors as unknown as Record<string, string>)[f.key] || ''}
+                defaultValue={(data.customColors as unknown as Record<string, string>)[f.key] || f.fallback}
+                onChange={(hex) => updateCustomColor(f.key, hex)}
+                title={`Alterar ${f.label} — clique no seletor ou digite o hex`}
+              />
+            ))}
           </div>
         )}
+      </div>
+
+      {/* Botão Agendar, Selos & Link de Endereço */}
+      <div className="p-4 rounded-xl bg-neutral-950 border border-neutral-800 space-y-3">
+        <div className="flex items-center gap-2">
+          <MousePointerClick className="w-4 h-4 text-amber-400" />
+          <span className="text-xs font-semibold text-neutral-200">Botão Agendar, Selos & Link de Endereço</span>
+        </div>
+        <p className="text-[11px] text-neutral-400 leading-relaxed">
+          Mude o gradiente do botão <strong className="text-neutral-200">AGENDAR HORÁRIO ONLINE</strong>, a cor do
+          selo <strong className="text-neutral-200">Verificado</strong> e dos links de endereço. Clique no seletor
+          ou digite o hex direto (ex.: #FF6B35). Deixe em branco (botão “Padrão”) para voltar a seguir a cor do tema.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <HexColorInput
+            label="Botão Agendar — início do gradiente"
+            value={data.customColors.ctaGradientStart || ''}
+            defaultValue={data.customColors.accent || '#e2b857'}
+            onChange={(hex) => updateCustomColor('ctaGradientStart', hex)}
+            allowClear
+            title="Início do gradiente do botão AGENDAR HORÁRIO ONLINE"
+          />
+          <HexColorInput
+            label="Botão Agendar — fim do gradiente"
+            value={data.customColors.ctaGradientEnd || ''}
+            defaultValue={data.customColors.accent || '#e2b857'}
+            onChange={(hex) => updateCustomColor('ctaGradientEnd', hex)}
+            allowClear
+            title="Fim do gradiente do botão AGENDAR HORÁRIO ONLINE"
+          />
+          <HexColorInput
+            label="Selo Verificado"
+            value={data.customColors.verifiedBadgeColor || ''}
+            defaultValue="#34d399"
+            onChange={(hex) => updateCustomColor('verifiedBadgeColor', hex)}
+            allowClear
+            title="Cor do selo Verificado (avaliações)"
+          />
+          <HexColorInput
+            label="Links de Endereço"
+            value={data.customColors.addressLinkColor || ''}
+            defaultValue={data.customColors.textMain || '#ffffff'}
+            onChange={(hex) => updateCustomColor('addressLinkColor', hex)}
+            allowClear
+            title="Cor dos links de endereço (Ver no Maps, Maps, Waze, Uber, Copiar)"
+          />
+        </div>
       </div>
 
       {/* Tipografia */}

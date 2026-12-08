@@ -1,6 +1,6 @@
 import { INITIAL_DATA, MicrositeData } from '../constants/initialData';
 import { THEMES, PHOTO_FILTERS } from '../constants/themes';
-import { escapeHtmlAttr, formatWhatsAppPhone, optimizeImageUrl, getLuminance, getSafeContrastText } from './formatters';
+import { escapeHtmlAttr, formatWhatsAppPhone, optimizeImageUrl, getLuminance, getSafeContrastText, hexToRgba, resolveBadgeColor, displayServicePrice, isClubVipCard } from './formatters';
 import { getDemoDaysRemaining } from './htmlGenerators';
 import { WHATSAPP_SVG_STRING, INSTAGRAM_SVG_STRING, CALENDAR_SVG_STRING } from '../components/icons/BrandIcons';
 
@@ -1022,7 +1022,7 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
         </div>
         <div style="color: ${mc.qualifierFunnel?.titleColor || getSafeContrastText(theme.accent, '#0a0a0c', '#ffffff')}; font-size: 16px;">›</div>
       </a>
-      ${data.actionCards.map(c => {
+      ${data.actionCards.filter(c => data.clubVipBanner?.enabled !== false || !isClubVipCard(c)).map(c => {
         const animClass = c.animation && c.animation !== 'none' ? `anim-${c.animation}` : '';
         const isBooking = c.linkType === 'booking' || c.url === '#booking' || c.url === '#agendar';
         const rawHref = isBooking
@@ -1034,9 +1034,15 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
         const targetAttr = (options?.disableLinks || isBooking || !c.openInNewTab || href.startsWith('#') || href.startsWith('javascript:')) ? (options?.disableLinks ? 'tabindex="-1" aria-disabled="true"' : '') : 'target="_blank" rel="noopener noreferrer"';
         const cardOnclick = options?.disableLinks ? 'return false;' : isBooking ? "openBookingModal(event); return false;" : "if(window.fbq) fbq('track', 'Lead');";
         let inlineStyle = '';
+        // Gradiente do botão de agendamento: editável no editor (StylingTab).
+        // Sem valores personalizados, mantém o comportamento atual (cor de destaque sólida).
+        const ctaStart = data.customColors?.ctaGradientStart || '';
+        const ctaEnd = data.customColors?.ctaGradientEnd || '';
+        const ctaBase = ctaStart || theme.accent;
         if (c.variant === 'accent') {
-          const accentTextColor = c.customText || getSafeContrastText(theme.accent, '#0a0a0c', '#ffffff');
-          inlineStyle = `background: ${theme.accent}; color: ${accentTextColor}; border-color: ${theme.accent};`;
+          const accentTextColor = c.customText || getSafeContrastText(ctaBase, '#0a0a0c', '#ffffff');
+          const ctaBg = ctaStart ? `linear-gradient(135deg, ${ctaStart} 0%, ${ctaEnd || `${theme.accent}dd`} 100%)` : theme.accent;
+          inlineStyle = `background: ${ctaBg}; color: ${accentTextColor}; border-color: ${theme.accent};`;
         } else if (c.variant === 'outline') {
           inlineStyle = `background: rgba(255,255,255,0.04); color: ${theme.textMain}; border: 1.5px solid ${theme.accent};`;
         } else if (c.variant === 'custom') {
@@ -1051,14 +1057,14 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
           c.customTitleColor ||
           (c.variant === 'custom' || c.variant === 'accent' ? c.customText : '') ||
           mc.actionCards?.titleColor ||
-          (c.bgImage ? '#ffffff' : c.variant === 'accent' ? getSafeContrastText(theme.accent, '#0a0a0c', '#ffffff') : c.variant === 'outline' ? theme.textMain : theme.cardText);
+          (c.bgImage ? '#ffffff' : c.variant === 'accent' ? getSafeContrastText(ctaBase, '#0a0a0c', '#ffffff') : c.variant === 'outline' ? theme.textMain : theme.cardText);
         const resolvedSubColor =
           c.customSubtitleColor ||
           mc.actionCards?.textColor ||
           (c.bgImage
             ? 'rgba(255,255,255,0.85)'
             : c.variant === 'accent'
-            ? (getSafeContrastText(theme.accent, '#0a0a0c', '#ffffff') === '#ffffff' ? 'rgba(255,255,255,0.88)' : 'rgba(0,0,0,0.78)')
+            ? (getSafeContrastText(ctaBase, '#0a0a0c', '#ffffff') === '#ffffff' ? 'rgba(255,255,255,0.88)' : 'rgba(0,0,0,0.78)')
             : c.variant === 'outline'
             ? theme.textMuted
             : c.variant === 'custom' && c.customText
@@ -1218,10 +1224,10 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
         </div>
       </div>
       <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08);">
-        <a href="${options?.disableLinks ? 'javascript:void(0)' : (data.locationCard.mapsUrl || `https://maps.google.com/?q=${encodeURIComponent(data.locationCard.address)}`)}" ${options?.disableLinks ? 'tabindex="-1"' : 'target="_blank" rel="noopener noreferrer"'} style="padding: 5px 2px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid ${theme.socialBorder}; color: ${theme.textMain}; font-size: 9.5px; font-weight: 700; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 3px;">🗺️ Maps</a>
-        <a href="${options?.disableLinks ? 'javascript:void(0)' : `https://waze.com/ul?q=${encodeURIComponent(data.locationCard.address)}&navigate=yes`}" ${options?.disableLinks ? 'tabindex="-1"' : 'target="_blank" rel="noopener noreferrer"'} style="padding: 5px 2px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid ${theme.socialBorder}; color: ${theme.textMain}; font-size: 9.5px; font-weight: 700; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 3px;">🚗 Waze</a>
+        <a href="${options?.disableLinks ? 'javascript:void(0)' : (data.locationCard.mapsUrl || `https://maps.google.com/?q=${encodeURIComponent(data.locationCard.address)}`)}" ${options?.disableLinks ? 'tabindex="-1"' : 'target="_blank" rel="noopener noreferrer"'} style="padding: 5px 2px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid ${theme.socialBorder}; color: ${data.customColors?.addressLinkColor || theme.textMain}; font-size: 9.5px; font-weight: 700; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 3px;">🗺️ Maps</a>
+        <a href="${options?.disableLinks ? 'javascript:void(0)' : `https://waze.com/ul?q=${encodeURIComponent(data.locationCard.address)}&navigate=yes`}" ${options?.disableLinks ? 'tabindex="-1"' : 'target="_blank" rel="noopener noreferrer"'} style="padding: 5px 2px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid ${theme.socialBorder}; color: ${data.customColors?.addressLinkColor || theme.textMain}; font-size: 9.5px; font-weight: 700; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 3px;">🚗 Waze</a>
         <a href="${options?.disableLinks ? 'javascript:void(0)' : `https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff[formatted_address]=${encodeURIComponent(data.locationCard.address)}`}" ${options?.disableLinks ? 'tabindex="-1"' : 'target="_blank" rel="noopener noreferrer"'} style="padding: 5px 2px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid ${theme.socialBorder}; color: #fff; font-size: 9px; font-weight: 900; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 3px;">UBER</a>
-        <button type="button" onclick="copyAddress(this, '${escapeHtmlAttr(data.locationCard.address)}')" style="padding: 5px 2px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid ${theme.socialBorder}; color: ${theme.textMain}; font-size: 9.5px; font-weight: 700; text-align: center; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px;">📋 Copiar</button>
+        <button type="button" onclick="copyAddress(this, '${escapeHtmlAttr(data.locationCard.address)}')" style="padding: 5px 2px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid ${theme.socialBorder}; color: ${data.customColors?.addressLinkColor || theme.textMain}; font-size: 9.5px; font-weight: 700; text-align: center; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px;">📋 Copiar</button>
       </div>
     </div>` : ''}
 
@@ -1249,7 +1255,7 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
         ${data.services.items.map((srv: any, idx: number) => {
           const srvCat = escapeHtmlAttr((srv.category || srv.badge || '').trim());
           const isSrvBooking = srv.actionType === 'booking';
-          const defaultSrvMsg = `Olá ${data.profile.name}! Tenho interesse em "${srv.name}" (${srv.price}). Gostaria de verificar a disponibilidade!`;
+          const defaultSrvMsg = `Olá ${data.profile.name}! Tenho interesse em "${srv.name}" (${displayServicePrice(srv.price)}). Gostaria de verificar a disponibilidade!`;
           const waMsg = encodeURIComponent(srv.whatsappMessage || defaultSrvMsg);
           const rawSrvHref = isSrvBooking
             ? 'javascript:void(0)'
@@ -1278,7 +1284,7 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-top:12px; padding-top:10px; border-top:1px solid ${theme.socialBorder};">
                   <div>
                     ${srv.oldPrice ? `<span class="service-old-price" style="font-size:10px; text-decoration:line-through; color:${srvDescColor}; opacity:0.7; display:block;">${srv.oldPrice}</span>` : ''}
-                    <span class="service-price" style="font-size:14px; font-weight:800; color:${srvPriceColor};">${srv.price}</span>
+                    <span class="service-price" style="font-size:14px; font-weight:800; color:${srvPriceColor};">${displayServicePrice(srv.price)}</span>${srv.depositAmount ? `<span class="service-deposit" style="display:block; font-size:10px; font-weight:600; color:${srvDescColor}; margin-top:2px;">🔒 Sinal via Pix: ${escapeHtmlAttr(srv.depositAmount)}</span>` : ''}
                   </div>
                   <a href="${srvHref}" ${srvTargetAttr} class="service-cta" onclick="${srvOnclick}">${btnText} ›</a>
                 </div>
@@ -1303,7 +1309,7 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
               <div style="padding:0 10px 10px 10px;">
                 <div style="margin-bottom:6px;">
                   ${srv.oldPrice ? `<span class="service-old-price" style="font-size:9px; text-decoration:line-through; color:${srvDescColor}; margin-right:4px;">${srv.oldPrice}</span>` : ''}
-                  <span class="service-price" style="font-size:12.5px; font-weight:800; color:${srvPriceColor};">${srv.price}</span>
+                  <span class="service-price" style="font-size:12.5px; font-weight:800; color:${srvPriceColor};">${displayServicePrice(srv.price)}</span>${srv.depositAmount ? `<span class="service-deposit" style="display:block; font-size:10px; font-weight:600; color:${srvDescColor}; margin-top:2px;">🔒 Sinal via Pix: ${escapeHtmlAttr(srv.depositAmount)}</span>` : ''}
                 </div>
                 <a href="${srvHref}" ${srvTargetAttr} class="service-cta" style="width:100%;" onclick="${srvOnclick}">${btnText}</a>
               </div>
@@ -1325,7 +1331,7 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
               <div style="display:flex; align-items:center; justify-content:space-between; margin-top:8px;">
                 <div>
                   ${srv.oldPrice ? `<span class="service-old-price" style="font-size:9.5px; text-decoration:line-through; color:${srvDescColor}; margin-right:5px;">${srv.oldPrice}</span>` : ''}
-                  <span class="service-price" style="font-size:13px; font-weight:800; color:${srvPriceColor};">${srv.price}</span>
+                  <span class="service-price" style="font-size:13px; font-weight:800; color:${srvPriceColor};">${displayServicePrice(srv.price)}</span>${srv.depositAmount ? `<span class="service-deposit" style="display:block; font-size:10px; font-weight:600; color:${srvDescColor}; margin-top:2px;">🔒 Sinal via Pix: ${escapeHtmlAttr(srv.depositAmount)}</span>` : ''}
                 </div>
                 <a href="${srvHref}" ${srvTargetAttr} class="service-cta" onclick="${srvOnclick}">${btnText}</a>
               </div>
@@ -1390,15 +1396,19 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
 
         return `
         <div class="trust-badges-container" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; padding:12px; border-radius:16px; background:${getLuminance(theme.bg) > 0.6 ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.03)'}; border:1px solid ${theme.socialBorder};">
-          ${badgeItems.map(badge => `
+          ${badgeItems.map((badge, badgeIdx) => {
+            // Cor do selo: hex digitado no editor ou cor nomeada; sem cor, usa a paleta padrão.
+            const badgeHex = resolveBadgeColor(badge.color) || ['#34d399', '#f59e0b', '#38bdf8', '#a78bfa'][badgeIdx % 4];
+            return `
             <div style="display:flex; align-items:center; gap:8px; min-width:0; overflow:hidden;">
-              <span style="font-size:16px; line-height:1;">${getBadgeEmoji(badge.icon)}</span>
+              <span style="width:26px; height:26px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex-shrink:0; background:${hexToRgba(badgeHex, 0.15)}; font-size:14px; line-height:1;">${getBadgeEmoji(badge.icon)}</span>
               <div style="min-width:0; overflow:hidden;">
                 <div style="font-size:10px; font-weight:700; color:${theme.textMain}; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${badge.title}</div>
                 <div style="font-size:8.5px; color:${theme.textMuted}; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${badge.subtitle}</div>
               </div>
             </div>
-          `).join('')}
+          `;
+          }).join('')}
         </div>`;
       })() : ''}
     </div>` : ''}
@@ -1422,7 +1432,7 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
             <div style="font-size:8.5px; color:${theme.textMuted};">Google Meu Negócio · Avaliações Reais</div>
           </div>
         </div>
-        ${(data.profile.mapsUrl || data.locationCard.mapsUrl) ? `<a href="${options?.disableLinks ? 'javascript:void(0)' : (data.profile.mapsUrl || data.locationCard.mapsUrl)}" ${options?.disableLinks ? 'tabindex="-1"' : 'target="_blank" rel="noopener noreferrer"'} style="font-size:9px; font-weight:700; color:#38bdf8; text-decoration:none; padding:4px 8px; border-radius:6px; background:rgba(56,189,248,0.1);">Ver no Maps ↗</a>` : ''}
+        ${(data.profile.mapsUrl || data.locationCard.mapsUrl) ? `<a href="${options?.disableLinks ? 'javascript:void(0)' : (data.profile.mapsUrl || data.locationCard.mapsUrl)}" ${options?.disableLinks ? 'tabindex="-1"' : 'target="_blank" rel="noopener noreferrer"'} style="font-size:9px; font-weight:700; color:${data.customColors?.addressLinkColor || '#38bdf8'}; text-decoration:none; padding:4px 8px; border-radius:6px; background:${hexToRgba(data.customColors?.addressLinkColor || '#38bdf8', 0.1)};">Ver no Maps ↗</a>` : ''}
       </div>
       <div style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none;">
         ${data.testimonials.items.map(t => `
@@ -1430,7 +1440,7 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
           <div>
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
               <div style="color: #fbbf24; font-size: 11px;">${'★'.repeat(t.rating || 5)}</div>
-              <span style="font-size:8px; font-weight:700; color:#34d399; background:rgba(52,211,153,0.12); padding:2px 6px; border-radius:999px;">✓ Verificado</span>
+              <span style="font-size:8px; font-weight:700; color:${data.customColors?.verifiedBadgeColor || '#34d399'}; background:${hexToRgba(data.customColors?.verifiedBadgeColor || '#34d399', 0.12)}; padding:2px 6px; border-radius:999px;">✓ Verificado</span>
             </div>
             <p style="font-size: 11px; line-height: 1.45; font-style: italic; color: ${mc.testimonials?.textColor || theme.textMuted};">"${t.text}"</p>
           </div>
@@ -1559,7 +1569,7 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
         <div>
           <label style="font-size:10px; font-weight:700; text-transform:uppercase; color:${theme.textMuted}; display:block; margin-bottom:4px;">Procedimento / Serviço</label>
           <select id="bm-service" style="width:100%; padding:10px 14px; font-size:13px; border-radius:12px; background:rgba(0,0,0,0.4); border:1px solid ${theme.cardBorder}; color:${theme.textMain}; box-sizing:border-box; outline:none;">
-            ${(data.services?.items || []).map((s: any) => `<option value="${escapeHtmlAttr(s.name)}" style="background:${theme.bg}; color:${theme.textMain};">${escapeHtmlAttr(s.name)}${s.price ? ` (${escapeHtmlAttr(s.price)})` : ''}</option>`).join('')}
+            ${(data.services?.items || []).map((s: any) => `<option value="${escapeHtmlAttr(s.name)}" style="background:${theme.bg}; color:${theme.textMain};">${escapeHtmlAttr(s.name)} (${escapeHtmlAttr(displayServicePrice(s.price))})</option>`).join('')}
           </select>
         </div>
         <div>
@@ -1682,6 +1692,9 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
       var msg = 'Olá! Meu nome é ' + name + ' e gostaria de agendar um horário para *' + srv + '* no período: ' + per + '.';
       var url = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg);
       window.open(url, '_blank');
+      // TODO(WhatsApp Cloud API): quando o número do chip existir e WHATSAPP_TOKEN
+      // estiver configurado, chamar POST /api/whatsapp/send com template "confirmacao"
+      // (nome, salao, servico, profissional, data, hora). Hoje só abre o wa.me.
       closeBookingModal();
       return false;
     }
@@ -1994,7 +2007,9 @@ export function getNicheFallbackImage(nicheCategory: string = '', index: number 
               var titleEl = card.querySelector('.service-title, h4');
               if (titleEl && item.name) titleEl.textContent = item.name;
               var priceEl = card.querySelector('.service-price');
-              if (priceEl && item.price) priceEl.textContent = item.price;
+              if (priceEl) { var rawP = (item.price || '').trim(); var numP = rawP.replace(/[^0-9.,]/g, '').replace(',', '.'); priceEl.textContent = (!rawP || (!isNaN(parseFloat(numP)) && parseFloat(numP) === 0)) ? 'sob consulta' : rawP; }
+              var depEl = card.querySelector('.service-deposit');
+              if (depEl) { if (item.depositAmount) { depEl.textContent = '🔒 Sinal via Pix: ' + item.depositAmount; depEl.style.display = ''; } else { depEl.style.display = 'none'; } }
               var oldPriceEl = card.querySelector('.service-old-price');
               if (oldPriceEl) {
                 if (item.oldPrice) {
